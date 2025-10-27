@@ -46,6 +46,26 @@
         {% for article in articles %}
         <div class="col-lg-6 col-xl-4 mb-4">
             <div class="card h-100 shadow-sm">
+                <!-- Article Image -->
+                {% if article.image_url %}
+                <div class="card-img-container">
+                    <img src="{{ article.image_url }}" 
+                         class="card-img-top" 
+                         alt="{{ article.title }}"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                         loading="lazy">
+                    <div class="card-img-placeholder" style="display: none;">
+                        <i class="bi bi-image"></i>
+                        <span>Image unavailable</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="card-img-placeholder">
+                    <i class="bi bi-newspaper"></i>
+                    <span>{{ article.category.title() }} News</span>
+                </div>
+                {% endif %}
+                
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <small class="text-muted">
                         <i class="bi bi-building"></i> {{ article.source }}

@@ -65,6 +65,24 @@ endblock %} {% block content %}
         <!-- Title -->
         <h1 class="card-title mb-4">{{ article.title }}</h1>
 
+        <!-- Article Image -->
+        {% if article.image_url %}
+        <div class="article-image-container mb-4">
+          <img
+            src="{{ article.image_url }}"
+            class="img-fluid rounded article-image"
+            alt="{{ article.title }}"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+          />
+          <div class="article-image-error" style="display: none">
+            <div class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle"></i>
+              Image could not be loaded from source
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
         <!-- AI Summary -->
         {% if article.summary %}
         <div class="alert alert-info">

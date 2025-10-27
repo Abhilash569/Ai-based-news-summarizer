@@ -23,6 +23,7 @@ class Article(Base):
     summary = Column(Text, nullable=True)
     category = Column(String(100), default='general')
     sentiment = Column(Float, default=0.0)  # -1.0 to 1.0
+    image_url = Column(String(1000), nullable=True)  # Article image URL
     fetched_at = Column(DateTime, default=datetime.utcnow)
     
     # Ensure URL uniqueness
@@ -43,6 +44,7 @@ class Article(Base):
             'summary': self.summary,
             'category': self.category,
             'sentiment': self.sentiment,
+            'image_url': self.image_url,
             'fetched_at': self.fetched_at.isoformat() if self.fetched_at else None
         }
 

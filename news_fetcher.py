@@ -111,12 +111,20 @@ def normalize_article_data(api_article: Dict) -> Optional[Dict]:
         if content.endswith('[+') or content.endswith('...'):
             content = content.rsplit('[+', 1)[0].rsplit('...', 1)[0].strip()
         
+        # Get image URL if available
+        image_url = api_article.get('urlToImage')
+        if image_url and image_url.strip():
+            image_url = image_url.strip()
+        else:
+            image_url = None
+        
         normalized = {
             'title': api_article['title'].strip(),
             'url': api_article['url'].strip(),
             'source': api_article.get('source', {}).get('name', 'Unknown'),
             'published_at': published_at,
-            'content': content.strip() if content else None
+            'content': content.strip() if content else None,
+            'image_url': image_url
         }
         
         return normalized
@@ -171,6 +179,7 @@ def process_and_store_article(article_data: Dict, session) -> bool:
             summary=summary,
             category=category,
             sentiment=sentiment,
+            image_url=article_data.get('image_url'),
             fetched_at=datetime.utcnow()
         )
         

@@ -212,3 +212,86 @@ footer {
     line-height: 1.5;
   }
 }
+
+/* Image styles */
+.card-img-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-img-top {
+  height: 200px;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.card:hover .card-img-top {
+  transform: scale(1.05);
+}
+
+.card-img-placeholder {
+  height: 200px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #6c757d;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.card-img-placeholder i {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.7;
+}
+
+.card-img-placeholder span {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Article detail image */
+.article-image-container {
+  text-align: center;
+}
+
+.article-image {
+  max-height: 400px;
+  width: auto;
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.1);
+}
+
+.article-image-error {
+  margin-top: 1rem;
+}
+
+/* Image loading states */
+.card-img-top[src=""],
+.card-img-top:not([src]) {
+  display: none;
+}
+
+/* Responsive image adjustments */
+@media (max-width: 768px) {
+  .card-img-top {
+    height: 180px;
+  }
+
+  .card-img-placeholder {
+    height: 180px;
+  }
+
+  .article-image {
+    max-height: 250px;
+  }
+}
+
+/* Image print styles */
+@media print {
+  .card-img-top,
+  .article-image {
+    max-height: 300px;
+    page-break-inside: avoid;
+  }
+}
