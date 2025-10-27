@@ -1,0 +1,180 @@
+# Full Prompt — Build a Flask MVP for a News-Aggregator + Summarizer
+
+
+**PROMPT START (paste to ):**
+
+> **Project name:** `smartnews` — a minimal Flask MVP that fetches news from a news API, summarizes and categorizes them, stores them in SQLite, and displays them on a simple web UI. Provide runnable code and a clear project structure.
+>
+> **Goals & constraints**
+> - Use **Python 3.11+**.
+> - Use **Flask** (not FastAPI).
+> - Use **SQLAlchemy** for DB (SQLite for MVP).
+> - Use **requests** to call the news API (assume NewsAPI.org but code must be easily configurable to any similar JSON API).
+> - Use **transformers** summarization pipeline (`transformers` + `torch`) with a light model (e.g., `sshleifer/distilbart-cnn-12-6` or `t5-small`) but implement a fallback extractive summarizer using `sumy` or simple heuristics if transformers are not available or model fails to load.
+> - Use **APScheduler** for periodic background fetching.
+> - Provide a `.env` based config loader (use `python-dotenv`) for API keys and settings.
+> - Keep the front-end minimal: Jinja2 templates (Bootstrap CDN for styling). No React.
+> - Provide helpful logs and error handling.
+> - Provide clear README instructions to set up, run, and test.
+>
+> **Deliver the following files (complete content) and implement described behavior:**
+>
+> 1. `README.md` — short project summary, setup, run instructions, and common troubleshooting notes.
+> 2. `requirements.txt` — list exact packages used.
+> 3. `.env.example` — example env variables (no real keys).
+> 4. `app.py` — Flask application factory, routes, blueprint registration, and startup code.
+> 5. `config.py` — configuration class that reads `.env`.
+> 6. `models.py` — SQLAlchemy models for `Article` (id, title, url, source, published_at, content, summary, category, sentiment, fetched_at).
+> 7. `news_fetcher.py` — module to call the News API, normalize results, and store to DB (avoid duplicates using url).
+> 8. `summarizer.py` — wrapper around Hugging Face `transformers` summarization pipeline with a fallback to an extractive algorithm. Provide a `summarize(text)` function that returns a 2–3 sentence summary.
+> 9. `categorizer.py` — simple keyword-based categorizer and sentiment analyzer (TextBlob or transformers sentiment pipeline). Return category tags (e.g., tech, politics, business, sports).
+> 10. `scheduler.py` — APScheduler setup to run `news_fetcher.fetch_and_store()` periodically (configurable interval from `.env`).
+> 11. `templates/base.html`, `templates/index.html`, `templates/article.html` — minimal Jinja2 templates using Bootstrap to show list of articles with summaries, filters for category, and links to full articles.
+> 12. `static/` — a small CSS file (optional) referenced by templates.
+> 13. `tests/test_summarizer.py` — simple unit test for summarizer function.
+>
+> **Implementation details & behavior**
+> - **app.py**
+>   - Use an application factory `create_app()` that:
+>     - Configures Flask using `config.Config`.
+>     - Initializes SQLAlchemy and APScheduler.
+>     - Registers a blueprint `main` for web routes and a blueprint or API blueprint `api` for JSON endpoints.
+>   - Provide the following routes:
+>     - `/` — UI homepage that lists latest articles with summary, category, source, published date; supports query params `?category=tech` and `?q=keyword` for filtering.
+>     - `/article/<int:article_id>` — detailed view showing full content and summary.
+>     - `/api/articles` — JSON API endpoint that returns recent articles (support query params `category`, `limit`).
+>     - `/api/refresh` — trigger immediate fetch (protected by a simple token in `.env`).
+> - **news_fetcher.fetch_and_store()**
+>   - Reads `NEWS_API_KEY`, `NEWS_API_ENDPOINT` and `NEWS_SOURCES` from `config`.
+>   - Calls the news API, normalizes fields (title, url, description/content, source, publishedAt).
+>   - For each article:
+>     - If article URL already exists in DB, skip or update timestamp.
+>     - Otherwise, fetch content (use API-provided `content`/`description`). If no content, skip summarization but store metadata.
+>     - Call `summarizer.summarize(...)` and `categorizer.categorize(...)`. Store results to DB.
+>   - Return counts: `{fetched: n, saved: m, skipped: k}`.
+> - **summarizer.summarize(text)**
+>   - Primary: try to load HF summarization pipeline from `transformers` (`pipeline("summarization", model=...)`) once (lazy-load), and summarize long text down to ~60–120 tokens (2–3 sentences).
+>   - Fallback: if transformers loading fails (e.g., no model or GPU issues), use an extractive summarizer: pick the top 3 sentences by simple scoring (sentence length and presence of keywords) or use `sumy` LexRank.
+>   - Ensure safe trimming for short content (do not attempt summarization if content < 120 chars; return original or a one-line summary).
+> - **categorizer.categorize(text)**
+>   - Use a small keyword mapping like:
+>     - `tech`: ["ai","machine learning","startup","software","apple","google","microsoft"]
+>     - `business`: ["market","stock","economy","company","investment","earnings"]
+>     - `politics`: ["election","president","government","senate","policy"]
+>     - `sports`: ["football","soccer","nba","cricket","tournament","score"]
+>   - Return top matching category; default `general`.
+>   - For sentiment, use `TextBlob(text).sentiment.polarity` (store as float -1..1) or a HF sentiment pipeline if transformers available.
+> - **models.Article**
+>   - fields: `id (PK)`, `title`, `url (unique)`, `source`, `published_at (datetime)`, `content (text)`, `summary (text)`, `category`, `sentiment (float)`, `fetched_at (datetime)`.
+> - **DB**
+>   - Use SQLite file named `smartnews.db` by default; allow override via `DATABASE_URL` env var (support `sqlite:///...` or `postgresql://...`).
+> - **Config / .env**
+>   - `.env.example` must include:
+>     - `FLASK_ENV=development`
+>     - `FLASK_APP=app.py`
+>     - `NEWS_API_KEY=your_api_key_here`
+>     - `NEWS_API_ENDPOINT=https://newsapi.org/v2/top-headlines`
+>     - `DEFAULT_COUNTRY=us`
+>     - `FETCH_INTERVAL_MINUTES=30`
+>     - `REFRESH_TOKEN=some-secret-token`
+>     - `DATABASE_URL=sqlite:///smartnews.db`
+> - **Scheduler**
+>   - When the app starts in production/dev, the scheduler should call `fetch_and_store` every `FETCH_INTERVAL_MINUTES`.
+>   - Provide mechanism to run fetch manually via `/api/refresh?token=...`.
+> - **Testing**
+>   - Provide a test that calls `summarizer.summarize()` with a long-ish sample text and asserts the summary is shorter than original and non-empty.
+> - **Logging**
+>   - Use Python `logging` to log at INFO and include errors when API calls fail.
+> - **Performance & safety notes**
+>   - Warn in comments/README that HF models are large; for local dev, instruct user how to use `use_small_model=true` env var to pick `t5-small` or to force fallback summarizer.
+>
+> **Project structure (exact)**
+> ```
+> smartnews/
+> ├── app.py
+> ├── config.py
+> ├── models.py
+> ├── news_fetcher.py
+> ├── summarizer.py
+> ├── categorizer.py
+> ├── scheduler.py
+> ├── requirements.txt
+> ├── .env.example
+> ├── README.md
+> ├── templates/
+> │   ├── base.html
+> │   ├── index.html
+> │   └── article.html
+> ├── static/
+> │   └── styles.css
+> └── tests/
+>     └── test_summarizer.py
+> ```
+>
+> **Coding style & notes for Copilot**
+> - Write clear, commented code with docstrings.
+> - Validate inputs and handle exceptions (network errors, JSON parsing errors, DB errors).
+> - Use `requests` with conservative timeouts (`timeout=(3, 10)`).
+> - Use `sqlalchemy.orm.sessionmaker` and context managers for DB sessions.
+> - Do not include any secret API key in code; use `os.environ` via `python-dotenv`.
+> - Keep templates minimal and readable.
+> - Provide simple sample data creation in README (or a script) if DB empty.
+>
+> **What I will run after generation**
+> - `python -m venv .venv`
+> - `source .venv/bin/activate` (or Windows alternative)
+> - `pip install -r requirements.txt`
+> - copy `.env.example` to `.env`, fill `NEWS_API_KEY`
+> - `flask run` or `python app.py`
+>
+> **End of prompt.**
+
+**PROMPT END**
+
+---
+
+# Extra details to include in files (copy these into README or pass alongside the prompt)
+
+## Suggested `requirements.txt`
+```
+Flask>=2.3
+SQLAlchemy>=2.0
+requests>=2.28
+python-dotenv>=1.0
+APScheduler>=3.10
+transformers>=4.34
+torch>=2.0
+sumy>=0.11.0
+textblob>=0.17.1
+gunicorn>=20.1.0
+pytest>=7.0
+```
+*(Note: transformers & torch are optional heavy deps — the code should support fallback summarizer.)*
+
+## Example `.env.example`
+```
+FLASK_ENV=development
+FLASK_APP=app.py
+NEWS_API_KEY=your_newsapi_key_here
+NEWS_API_ENDPOINT=https://newsapi.org/v2/top-headlines
+DEFAULT_COUNTRY=us
+FETCH_INTERVAL_MINUTES=30
+REFRESH_TOKEN=changeme
+DATABASE_URL=sqlite:///smartnews.db
+USE_SMALL_MODEL=true
+```
+
+## Example `README.md` bullet points (short)
+- Setup environment, install requirements.
+- Copy `.env.example` to `.env` and fill keys.
+- Run `flask run` or `python app.py`.
+- Open `http://127.0.0.1:5000`.
+- Trigger manual refresh: `GET /api/refresh?token=REFRESH_TOKEN`.
+- Note about summarization models being large and instructions to set `USE_SMALL_MODEL=true` to use `t5-small` or to rely on fallback summarizer.
+
+---
+
+# Quick tips for working 
+- Paste the big prompt into a new file (e.g., `COPILOT_PROMPT.txt`) then open the project root and start creating files listed in the prompt. For each file, paste the directive as a comment at the top and then trigger Copilot to complete the file — it will often produce the entire file from the comment instructions.
+- If a model import (transformers) causes delays or you want to iterate fast, set `USE_SMALL_MODEL=true` and use `t5-small` or set code to prefer the fallback extractive summarizer.
+- If Copilot does not create tests or scheduler code automatically, create stub files and ask Copilot to implement specific functions (for example: `def fetch_and_store():` with docstring).

@@ -1,0 +1,172 @@
+{% extends "base.html" %} {% block title %}{{ article.title }} - SmartNews{%
+endblock %} {% block content %}
+<div class="row">
+  <div class="col-12">
+    <!-- Back button -->
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('index') }}">
+            <i class="bi bi-house"></i> Home
+          </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Article</li>
+      </ol>
+    </nav>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 mx-auto">
+    <article class="card shadow">
+      <!-- Article header -->
+      <div class="card-header">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h6 class="mb-1">
+              <i class="bi bi-building"></i> {{ article.source }}
+            </h6>
+            <small class="text-muted">
+              <i class="bi bi-clock"></i>
+              {% if article.published_at %} Published: {{
+              article.published_at.strftime('%B %d, %Y at %H:%M') }} {% endif %}
+              {% if article.fetched_at %}
+              <br />Fetched: {{ article.fetched_at.strftime('%B %d, %Y at
+              %H:%M') }} {% endif %}
+            </small>
+          </div>
+          <div class="col-md-4 text-md-end">
+            <span class="badge bg-primary mb-1"
+              >{{ article.category.title() }}</span
+            >
+            <br />
+            {% if article.sentiment > 0.1 %}
+            <span class="badge bg-success">
+              <i class="bi bi-emoji-smile"></i> Positive ({{
+              "%.2f"|format(article.sentiment) }})
+            </span>
+            {% elif article.sentiment < -0.1 %}
+            <span class="badge bg-danger">
+              <i class="bi bi-emoji-frown"></i> Negative ({{
+              "%.2f"|format(article.sentiment) }})
+            </span>
+            {% else %}
+            <span class="badge bg-secondary">
+              <i class="bi bi-emoji-neutral"></i> Neutral ({{
+              "%.2f"|format(article.sentiment) }})
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Article body -->
+      <div class="card-body">
+        <!-- Title -->
+        <h1 class="card-title mb-4">{{ article.title }}</h1>
+
+        <!-- AI Summary -->
+        {% if article.summary %}
+        <div class="alert alert-info">
+          <h6 class="alert-heading"><i class="bi bi-robot"></i> AI Summary</h6>
+          <p class="mb-0">{{ article.summary }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Article content -->
+        {% if article.content %}
+        <div class="article-content">
+          <h5>Full Content</h5>
+          <div class="content-text">
+            {{ article.content|replace('\n', '<br />')|safe }}
+          </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+          <i class="bi bi-info-circle"></i>
+          Full content not available. Please visit the original source for the
+          complete article.
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Article footer -->
+      <div class="card-footer">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left"></i> Back to News
+            </a>
+
+            {% if article.category != 'general' %}
+            <a
+              href="{{ url_for('index', category=article.category) }}"
+              class="btn btn-outline-primary"
+            >
+              <i class="bi bi-tag"></i> More {{ article.category.title() }}
+            </a>
+            {% endif %}
+          </div>
+
+          <div>
+            <a href="{{ article.url }}" target="_blank" class="btn btn-primary">
+              <i class="bi bi-box-arrow-up-right"></i> Read Original
+            </a>
+
+            <!-- Share button -->
+            <button class="btn btn-outline-secondary" onclick="shareArticle()">
+              <i class="bi bi-share"></i> Share
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Related articles section (placeholder) -->
+    <div class="mt-4">
+      <h5>Related Articles</h5>
+      <p class="text-muted">
+        <a href="{{ url_for('index', category=article.category) }}">
+          View more {{ article.category.title() }} articles
+        </a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function shareArticle() {
+      if (navigator.share) {
+          navigator.share({
+              title: '{{ article.title|replace("'", "\\'") }}',
+              text: '{{ article.summary|replace("'", "\\'")|truncate(100) if article.summary else article.title|replace("'", "\\'") }}',
+              url: window.location.href
+          }).catch(console.error);
+      } else {
+          // Fallback: copy URL to clipboard
+          navigator.clipboard.writeText(window.location.href).then(() => {
+              alert('Article URL copied to clipboard!');
+          }).catch(() => {
+              // Fallback for older browsers
+              const textArea = document.createElement('textarea');
+              textArea.value = window.location.href;
+              document.body.appendChild(textArea);
+              textArea.select();
+              document.execCommand('copy');
+              document.body.removeChild(textArea);
+              alert('Article URL copied to clipboard!');
+          });
+      }
+  }
+
+  // Add smooth scrolling for better UX
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+          e.preventDefault();
+          document.querySelector(this.getAttribute('href')).scrollIntoView({
+              behavior: 'smooth'
+          });
+      });
+  });
+</script>
+{% endblock %}
